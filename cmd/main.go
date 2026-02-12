@@ -25,9 +25,9 @@ func main() {
 		TaskRepository: taskRepository,
 		Config:         conf,
 	})
-	server := server.NewHTTPServer(handler)
+	server := server.NewHTTPServer(handler, router)
 
-	err = server.StartServer(router)
+	err = server.StartServer()
 	if err != nil {
 		log.Printf("Ошибка сервера: %v", err)
 	}

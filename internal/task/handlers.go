@@ -30,7 +30,7 @@ func NewHTTPHandlers(router *mux.Router, deps HTTPHandlersDeps) *HTTPHandlers {
 	router.HandleFunc("/tasks", handler.HandleCreateTask).Methods("POST")
 
 	// GET - порядок ВАЖЕН! Сначала конкретные пути, потом с параметрами
-	router.HandleFunc("/tasks/uncompleted", handler.HandleGetUncompletedTasks).Methods("GET")
+	router.HandleFunc("/tasks", handler.HandleGetUncompletedTasks).Queries("completed", "false").Methods("GET")
 	router.HandleFunc("/tasks", handler.HandleGetAllTasks).Methods("GET")
 	router.HandleFunc("/tasks/{title}", handler.HandleGetTask).Methods("GET")
 
@@ -151,32 +151,32 @@ func (h *HTTPHandlers) HandleGetAllTasks(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *HTTPHandlers) HandleGetUncompletedTasks(w http.ResponseWriter, r *http.Request) {
-    w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", "application/json")
 
-    tasks, err := h.TaskRepository.ListUncompletedTasks()
-    if err != nil {
-        errResponse := response.ErrorResponse{
-            Message: err.Error(),
-            Time:    time.Now(),
-        }
-        // Меняем 400 на 500 для ошибок сервера
-        w.WriteHeader(http.StatusInternalServerError)
-        json.NewEncoder(w).Encode(errResponse)
-        return
-    }
+	tasks, err := h.TaskRepository.ListUncompletedTasks()
+	if err != nil {
+		errResponse := response.ErrorResponse{
+			Message: err.Error(),
+			Time:    time.Now(),
+		}
+		// Меняем 400 на 500 для ошибок сервера
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(errResponse)
+		return
+	}
 
-    // Всегда возвращаем массив, даже пустой
-    response := map[string]any{
-        "count": len(tasks),
-        "tasks": tasks,
-    }
+	// Всегда возвращаем массив, даже пустой
+	response := map[string]any{
+		"count": len(tasks),
+		"tasks": tasks,
+	}
 
-    if len(tasks) == 0 {
-        response["message"] = "Нет незавершенных задач"
-    }
+	if len(tasks) == 0 {
+		response["message"] = "Нет незавершенных задач"
+	}
 
-    w.WriteHeader(http.StatusOK)
-    json.NewEncoder(w).Encode(response)
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(response)
 }
 
 func (h *HTTPHandlers) HandleCompleteTask(w http.ResponseWriter, r *http.Request) {
