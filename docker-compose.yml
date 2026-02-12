@@ -1,0 +1,16 @@
+services:
+  application:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: application-container
+    ports:
+      - "9091:9091"
+
+volumes:
+  postgres_data:
+
+
+networks:
+  app-network:
+    driver: bridge
