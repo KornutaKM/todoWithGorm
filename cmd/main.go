@@ -2,16 +2,32 @@ package main
 
 import (
 	"log"
-	"todoV2/internal/client"
-	"todoV2/internal/storage"
+	"todoV2/configs"
+	"todoV2/internal/server"
+	"todoV2/internal/task"
+	"todoV2/pkg/database"
+
+	"github.com/gorilla/mux"
 )
 
 func main() {
-	list := storage.NewList()
-	handlers := client.NewHTTPHandlers(list)
-	server := client.NewHTTPServer(handlers)
+	conf := configs.LoadConfig()
 
-	err := server.StartServer()
+	database, err := database.NewDatabase(conf)
+	if err != nil {
+		log.Printf("Ошибка подключения к базе данных: %w", err)
+	}
+
+	router := mux.NewRouter()
+	taskRepository := task.NewTaskRepository(database)
+
+	handler := task.NewHTTPHandlers(router, task.HTTPHandlersDeps{
+		TaskRepository: taskRepository,
+		Config:         conf,
+	})
+	server := server.NewHTTPServer(handler, router)
+
+	err = server.StartServer()
 	if err != nil {
 		log.Printf("Ошибка сервера: %v", err)
 	}

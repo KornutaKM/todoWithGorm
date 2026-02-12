@@ -2,27 +2,28 @@ package storage
 
 import (
 	"sync"
-	"todoV2/internal/todo"
+	"todoV2/pkg/customErr"
+	"todoV2/internal/task"
 )
 
 type List struct {
-	tasks map[string]todo.Task
+	tasks map[string]task.Task
 	mux   sync.RWMutex
 }
 
 func NewList() *List {
 	return &List{
-		tasks: make(map[string]todo.Task),
+		tasks: make(map[string]task.Task),
 	}
 }
 
-func (l *List) AddTask(task todo.Task) error {
+func (l *List) AddTask(task task.Task) error {
 	l.mux.Lock()
 	defer l.mux.Unlock()
 
 	_, ok := l.tasks[task.Title]
 	if ok {
-		return todo.ErrTaskAlreadyExists
+		return customerr.ErrTaskAlreadyExists
 	}
 
 	l.tasks[task.Title] = task
@@ -30,33 +31,33 @@ func (l *List) AddTask(task todo.Task) error {
 	return nil
 }
 
-func (l *List) GetTask(title string) (todo.Task, error) {
+func (l *List) GetTask(title string) (task.Task, error) {
 	l.mux.RLock()
 	defer l.mux.RUnlock()
 
-	task, ok := l.tasks[title]
+	findedTask, ok := l.tasks[title]
 	if !ok {
-		return todo.Task{}, todo.ErrTaskNotFound
+		return task.Task{}, customerr.ErrTaskNotFound
 	}
-	return task, nil
+	return findedTask, nil
 }
 
-func (l *List) ListTasks() map[string]todo.Task {
+func (l *List) ListTasks() map[string]task.Task {
 	l.mux.RLock()
 	defer l.mux.RUnlock()
 
-	listTasks := make(map[string]todo.Task, len(l.tasks))
+	listTasks := make(map[string]task.Task, len(l.tasks))
 
 	for k, v := range l.tasks {
 		listTasks[k] = v
 	}
 	return listTasks
 }
-func (l *List) ListUncompletedTasks() map[string]todo.Task {
+func (l *List) ListUncompletedTasks() map[string]task.Task {
 	l.mux.RLock()
 	defer l.mux.RUnlock()
 
-	uncompletedTasks := make(map[string]todo.Task)
+	uncompletedTasks := make(map[string]task.Task)
 
 	for title, task := range l.tasks {
 		if !task.Completed {
@@ -67,35 +68,35 @@ func (l *List) ListUncompletedTasks() map[string]todo.Task {
 	return uncompletedTasks
 }
 
-func (l *List) CompleteTask(title string) (todo.Task, error) {
+func (l *List) CompleteTask(title string) (task.Task, error) {
 	l.mux.Lock()
 	defer l.mux.Unlock()
 
-	task, ok := l.tasks[title]
+	findedTask, ok := l.tasks[title]
 	if !ok {
-		return todo.Task{}, todo.ErrTaskNotFound
+		return task.Task{}, customerr.ErrTaskNotFound
 	}
 
-	task.Complete()
+	findedTask.Complete()
 
-	l.tasks[title] = task
+	l.tasks[title] = findedTask
 
-	return task, nil
+	return findedTask, nil
 }
 
-func (l *List) UncompleteTask(title string) (todo.Task, error) {
+func (l *List) UncompleteTask(title string) (task.Task, error) {
 	l.mux.Lock()
 	defer l.mux.Unlock()
 
-	task, ok := l.tasks[title]
+	findedTask, ok := l.tasks[title]
 	if !ok {
-		return todo.Task{}, todo.ErrTaskNotFound
+		return task.Task{}, customerr.ErrTaskNotFound
 	}
-	task.Uncomplete()
+	findedTask.Uncomplete()
 
-	l.tasks[title] = task
+	l.tasks[title] = findedTask
 
-	return task, nil
+	return findedTask, nil
 }
 
 func (l *List) DeleteTask(title string) error {
@@ -104,7 +105,7 @@ func (l *List) DeleteTask(title string) error {
 
 	_, ok := l.tasks[title]
 	if !ok {
-		return todo.ErrTaskNotFound
+		return customerr.ErrTaskNotFound
 	}
 
 	delete(l.tasks, title)
