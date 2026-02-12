@@ -1,25 +1,26 @@
-package client
+package server
 
 import (
 	"log"
 	"net/http"
+	"todoV2/internal/task"
+	"todoV2/pkg/middleware"
 
 	"github.com/gorilla/mux"
 )
 
 type HTTPServer struct {
-	httpHandlers *HTTPHandlers
+	httpHandlers *task.HTTPHandlers
 	server       *http.Server
 }
 
-func NewHTTPServer(httpHandlers *HTTPHandlers) *HTTPServer {
+func NewHTTPServer(httpHandlers *task.HTTPHandlers) *HTTPServer {
 	return &HTTPServer{
 		httpHandlers: httpHandlers,
 	}
 }
 
-func (s *HTTPServer) StartServer() error {
-	router := mux.NewRouter()
+func (s *HTTPServer) StartServer(router *mux.Router) error {
 
 	// Определение маршрутов
 	router.HandleFunc("/tasks", s.httpHandlers.HandleCreateTask).Methods("POST")
@@ -30,12 +31,11 @@ func (s *HTTPServer) StartServer() error {
 	router.HandleFunc("/tasks/{title}", s.httpHandlers.HandleDeleteTask).Methods("DELETE")
 
 	// Добавляем middleware для логирования
-	router.Use(s.loggingMiddleware)
 
 	// Создаем и настраиваем сервер
 	s.server = &http.Server{
 		Addr:    ":9091",
-		Handler: router,
+		Handler: middleware.LoggingMiddleware(router),
 	}
 
 	log.Printf("Сервер запущен на порту %s", s.server.Addr)
@@ -51,9 +51,4 @@ func (s *HTTPServer) StopServer() error {
 }
 
 // Middleware для логирования запросов
-func (s *HTTPServer) loggingMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		log.Printf("%s %s", r.Method, r.URL.Path)
-		next.ServeHTTP(w, r)
-	})
-}
+
